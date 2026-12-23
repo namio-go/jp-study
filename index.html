@@ -1,13 +1,20 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="warm">
+<html lang="zh-Hant" data-theme="warm" data-font="md">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="日語詞庫" />
   <title>日語自學詞庫</title>
   <style>
+    /* ===== 字體縮放比例：標準 / 大 / 特大 / 超大 ===== */
+    :root,
+    [data-font="md"] { --fs: 1; }
+    [data-font="lg"] { --fs: 1.16; }
+    [data-font="xl"] { --fs: 1.32; }
+    [data-font="xxl"] { --fs: 1.48; }
+
     /* ===== 主題配色系統：淺色 / 深色 / 日式暖色 ===== */
     :root,
     [data-theme="light"] {
@@ -87,7 +94,7 @@
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans TC", "Noto Sans JP", sans-serif;
-      line-height: 1.55;
+      line-height: 1.6;
       min-height: 100vh;
     }
 
@@ -99,7 +106,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
       background: var(--nav-bg);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -109,22 +116,26 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 18px;
+      gap: 7px;
+      font-size: 17px;
       font-weight: 700;
       letter-spacing: 0.02em;
     }
 
     .sync-dot {
-      font-size: 12px;
+      font-size: calc(12px * var(--fs));
       font-weight: 500;
       color: var(--text-muted);
+    }
+
+    .topbar .sync-dot {
+      font-size: 12px;
     }
 
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .icon-btn {
@@ -134,8 +145,9 @@
       border-radius: 10px;
       height: 36px;
       min-width: 36px;
-      padding: 0 10px;
+      padding: 0 9px;
       font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -177,7 +189,7 @@
       align-items: center;
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: calc(12px * var(--fs));
       font-weight: 600;
       background: var(--surface-soft);
       color: var(--text-sub);
@@ -212,7 +224,7 @@
       border-radius: 12px;
       padding: 10px 14px;
       margin-bottom: 12px;
-      font-size: 13px;
+      font-size: calc(13px * var(--fs));
       font-weight: 600;
     }
 
@@ -222,9 +234,10 @@
       color: var(--accent-text);
       padding: 5px 10px;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: calc(12px * var(--fs));
       font-weight: 600;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* ===== 閃卡區塊 ===== */
@@ -247,15 +260,16 @@
     }
 
     .fc-term {
-      font-size: 32px;
+      font-size: min(calc(32px * var(--fs)), 44px);
       font-weight: 700;
       letter-spacing: 0.03em;
       margin: 12px 0;
-      word-break: keep-all;
+      overflow-wrap: break-word;
+      max-width: 100%;
     }
 
     .fc-hint {
-      font-size: 13px;
+      font-size: calc(13px * var(--fs));
       color: var(--text-muted);
       margin-top: 18px;
     }
@@ -271,27 +285,27 @@
     }
 
     .fc-term-sm {
-      font-size: 24px;
+      font-size: calc(24px * var(--fs));
       font-weight: 700;
     }
 
     .fc-reading {
-      font-size: 15px;
+      font-size: calc(15px * var(--fs));
       color: var(--accent);
       font-weight: 600;
       margin-left: 6px;
     }
 
     .field-block {
-      margin-bottom: 11px;
-      font-size: 14.5px;
+      margin-bottom: 12px;
+      font-size: calc(14.5px * var(--fs));
     }
 
     .field-label {
-      font-size: 12px;
+      font-size: calc(12px * var(--fs));
       font-weight: 700;
       color: var(--text-muted);
-      margin-bottom: 2px;
+      margin-bottom: 3px;
     }
 
     .warn-box {
@@ -299,23 +313,27 @@
       border: 1px solid var(--warn-border);
       color: var(--warn-text);
       border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 13.5px;
-      margin-bottom: 11px;
+      padding: 10px 12px;
+      font-size: calc(13.5px * var(--fs));
+      margin-bottom: 12px;
     }
 
     .rating-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
       margin-top: 12px;
+    }
+
+    .rating-grid .btn {
+      padding: 12px 6px;
     }
 
     .btn {
       border: none;
       border-radius: 13px;
       padding: 12px 14px;
-      font-size: 14px;
+      font-size: calc(14px * var(--fs));
       font-weight: 700;
       cursor: pointer;
       text-align: center;
@@ -333,15 +351,15 @@
 
     .btn-sub {
       display: block;
-      font-size: 11px;
+      font-size: calc(11px * var(--fs));
       font-weight: 500;
-      opacity: 0.82;
+      opacity: 0.85;
       margin-top: 2px;
     }
 
     /* ===== AI 測驗區塊 ===== */
     .quiz-question {
-      font-size: 17px;
+      font-size: calc(17px * var(--fs));
       font-weight: 600;
       line-height: 1.7;
       margin: 14px 0 18px;
@@ -362,8 +380,8 @@
       border: 1.5px solid var(--border);
       border-radius: 13px;
       padding: 13px 14px;
-      font-size: 15px;
-      line-height: 1.5;
+      font-size: calc(15px * var(--fs));
+      line-height: 1.55;
       cursor: pointer;
       display: flex;
       gap: 10px;
@@ -399,9 +417,9 @@
       background: var(--surface-soft);
       border-radius: 10px;
       padding: 10px 12px;
-      font-size: 13.5px;
+      font-size: calc(13.5px * var(--fs));
       margin-bottom: 8px;
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
     .explain-item.is-ans {
@@ -411,12 +429,13 @@
 
     /* ===== 專攻區塊 ===== */
     .section-title {
-      font-size: 15px;
+      font-size: calc(15px * var(--fs));
       font-weight: 700;
       margin: 0 0 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .tag-cloud {
@@ -431,7 +450,7 @@
       color: var(--text);
       border-radius: 999px;
       padding: 7px 13px;
-      font-size: 13.5px;
+      font-size: calc(13.5px * var(--fs));
       font-weight: 600;
       cursor: pointer;
     }
@@ -445,6 +464,7 @@
     .compare-item {
       border-top: 1px solid var(--border);
       padding: 12px 0;
+      font-size: calc(15px * var(--fs));
     }
 
     .compare-item:first-child { border-top: none; padding-top: 4px; }
@@ -463,7 +483,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 11px 14px;
-      font-size: 15px;
+      font-size: max(16px, calc(15px * var(--fs)));
       outline: none;
     }
 
@@ -511,7 +531,7 @@
       flex-direction: column;
       align-items: center;
       gap: 2px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       padding: 4px 0;
@@ -551,18 +571,27 @@
       margin: 8px 0 16px;
     }
 
-    .theme-opt {
+    .font-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 8px 0 16px;
+    }
+
+    .theme-opt,
+    .font-opt {
       border: 1.5px solid var(--border);
       background: var(--surface-soft);
       color: var(--text);
       border-radius: 12px;
       padding: 10px 6px;
-      font-size: 13px;
+      font-size: calc(13px * var(--fs));
       font-weight: 600;
       cursor: pointer;
     }
 
-    .theme-opt.active {
+    .theme-opt.active,
+    .font-opt.active {
       border-color: var(--accent);
       background: var(--accent-soft);
       color: var(--accent);
@@ -572,6 +601,7 @@
       text-align: center;
       padding: 36px 14px;
       color: var(--text-sub);
+      font-size: calc(15px * var(--fs));
     }
 
     .spinner {
@@ -602,6 +632,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
+      white-space: nowrap;
     }
 
     .toast.show { opacity: 0.94; }
@@ -616,6 +647,7 @@
       <span id="syncStatus" class="sync-dot"></span>
     </div>
     <div class="top-actions">
+      <button class="icon-btn" id="btnFontCycle" title="切換字體大小">字</button>
       <button class="icon-btn" id="btnThemeCycle" title="切換主題">🍵</button>
       <button class="icon-btn" id="btnSync" title="與試算表同步">↻</button>
       <button class="icon-btn" id="btnSettings" title="設定">⚙️</button>
@@ -694,7 +726,7 @@
   <div id="addModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'addModal')">
     <div class="modal-sheet">
       <div class="row-between" style="margin-bottom:12px;">
-        <strong style="font-size:17px;">＋ 查詞並自動拆卡入庫</strong>
+        <strong style="font-size:calc(17px * var(--fs));">＋ 查詞並自動拆卡入庫</strong>
         <button class="icon-btn" onclick="closeModal('addModal')">✕</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;">
@@ -720,8 +752,16 @@
   <div id="settingsModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'settingsModal')">
     <div class="modal-sheet">
       <div class="row-between" style="margin-bottom:14px;">
-        <strong style="font-size:17px;">⚙️ 系統設定與主題</strong>
+        <strong style="font-size:calc(17px * var(--fs));">⚙️ 系統設定與外觀</strong>
         <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+
+      <div class="field-label">字體大小（即時放大所有卡片與測驗文字）</div>
+      <div class="font-grid">
+        <button class="font-opt" data-f="md" onclick="setFontSize('md')">標準</button>
+        <button class="font-opt" data-f="lg" onclick="setFontSize('lg')">大</button>
+        <button class="font-opt" data-f="xl" onclick="setFontSize('xl')">特大</button>
+        <button class="font-opt" data-f="xxl" onclick="setFontSize('xxl')">超大</button>
       </div>
 
       <div class="field-label">外觀主題（隨時一鍵切換）</div>
@@ -745,6 +785,8 @@
     const DAILY_BATCH_SIZE = 10;
     const THEME_ORDER = ["light", "dark", "warm"];
     const THEME_ICONS = { light: "☀️", dark: "🌙", warm: "🍵" };
+    const FONT_ORDER = ["md", "lg", "xl", "xxl"];
+    const FONT_LABELS = { md: "標準", lg: "大", xl: "特大", xxl: "超大" };
 
     let apiUrl = localStorage.getItem("jp_api_url") || "";
     let vocab = [];
@@ -809,6 +851,23 @@
       clearTimeout(el._timer);
       el._timer = setTimeout(() => el.classList.remove("show"), 2200);
     }
+
+    // ===== 字體大小切換 =====
+    function setFontSize(size) {
+      if (!FONT_ORDER.includes(size)) size = "md";
+      document.documentElement.setAttribute("data-font", size);
+      localStorage.setItem("jp_font_size", size);
+      document.querySelectorAll(".font-opt").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.f === size);
+      });
+    }
+
+    document.getElementById("btnFontCycle").addEventListener("click", () => {
+      const cur = localStorage.getItem("jp_font_size") || "md";
+      const next = FONT_ORDER[(FONT_ORDER.indexOf(cur) + 1) % FONT_ORDER.length];
+      setFontSize(next);
+      showToast(`字體已切換為：${FONT_LABELS[next]}`);
+    });
 
     // ===== 主題切換 =====
     function setTheme(theme) {
@@ -978,7 +1037,7 @@
           <div class="card empty-state">
             <div style="font-size:36px;margin-bottom:6px;">🎉</div>
             <h3 style="margin:0 0 8px;">${focusFilter ? "這組專攻已全部刷完！" : "這一輪閃卡完成！"}</h3>
-            <p style="font-size:14px;margin:0 0 18px;">${remainingDueCount > 0 ? "已經達成今日精選進度，有餘力再繼續即可。" : "目前沒有到期的卡片，非常輕鬆！"}</p>
+            <p style="font-size:calc(14px * var(--fs));margin:0 0 18px;">${remainingDueCount > 0 ? "已經達成今日精選進度，有餘力再繼續即可。" : "目前沒有到期的卡片，非常輕鬆！"}</p>
             ${moreBtn}
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <button class="btn btn-outline" onclick="switchTab('quiz')">去刷 AI 測驗</button>
@@ -1162,7 +1221,7 @@
       container.innerHTML = `
         <div class="card empty-state">
           <div class="spinner" style="margin-bottom:12px;"></div>
-          <div style="font-size:14px;">正在為「<strong>${escapeHtml(card.term)}</strong>」（Lv.${Number(card.level) || 0}）出題中...</div>
+          <div style="font-size:calc(14px * var(--fs));">正在為「<strong>${escapeHtml(card.term)}</strong>」（Lv.${Number(card.level) || 0}）出題中...</div>
         </div>`;
 
       // 背景預載下一題（若存在），讓按「下一題」時接近瞬間切換
@@ -1217,8 +1276,8 @@
       if (quizAnswered) {
         const isCorrect = selectedIdx === ansIdx;
         const statusBanner = isCorrect
-          ? `<div class="badge success" style="font-size:13px;padding:6px 12px;margin-bottom:12px;">✅ 答對！熟練度升至 Lv.${reviewOutcome.nextLevel}（${reviewOutcome.daysToAdd} 天後複習）</div>`
-          : `<div class="badge danger" style="font-size:13px;padding:6px 12px;margin-bottom:12px;">❌ 答錯，熟練度歸零明天重考（已計入弱點）</div>`;
+          ? `<div class="badge success" style="font-size:calc(13px * var(--fs));padding:6px 12px;margin-bottom:12px;">✅ 答對！熟練度升至 Lv.${reviewOutcome.nextLevel}（${reviewOutcome.daysToAdd} 天後複習）</div>`
+          : `<div class="badge danger" style="font-size:calc(13px * var(--fs));padding:6px 12px;margin-bottom:12px;">❌ 答錯，熟練度歸零明天重考（已計入弱點）</div>`;
 
         const expHtml = explains.map((txt, idx) => `
           <div class="explain-item ${idx === ansIdx ? "is-ans" : ""}">
@@ -1292,7 +1351,7 @@
               <div><strong>${escapeHtml(c.term)}</strong> <span class="sync-dot">${escapeHtml(c.reading)}</span></div>
               <span class="badge danger">錯 ${c.wrong_count} 次</span>
             </div>
-            <div style="font-size:13.5px;color:var(--text-sub);margin-top:3px;">${escapeHtml(c.meaning)}</div>
+            <div style="font-size:calc(13.5px * var(--fs));color:var(--text-sub);margin-top:3px;">${escapeHtml(c.meaning)}</div>
           </div>`).join("");
 
         weakSec.innerHTML = `
@@ -1347,13 +1406,13 @@
           <div class="row-between">
             <div>
               <strong>${escapeHtml(c.term)}</strong>
-              <span style="color:var(--accent);font-size:13px;margin-left:4px;">${escapeHtml(c.reading)}</span>
+              <span style="color:var(--accent);font-size:calc(13px * var(--fs));margin-left:4px;">${escapeHtml(c.reading)}</span>
             </div>
             ${hasVal(c.pos) ? `<span class="badge">${escapeHtml(c.pos)}</span>` : ""}
           </div>
-          <div style="font-size:13.5px;margin-top:4px;">${escapeHtml(c.meaning)}</div>
-          ${hasVal(c.nuance) ? `<div style="font-size:13px;color:var(--text-sub);margin-top:4px;">⚖️ ${escapeHtml(c.nuance)}</div>` : ""}
-          ${hasVal(c.warning) ? `<div style="font-size:12.5px;color:var(--warn-text);margin-top:4px;">⚠️ ${escapeHtml(c.warning)}</div>` : ""}
+          <div style="font-size:calc(13.5px * var(--fs));margin-top:4px;">${escapeHtml(c.meaning)}</div>
+          ${hasVal(c.nuance) ? `<div style="font-size:calc(13px * var(--fs));color:var(--text-sub);margin-top:4px;">⚖️ ${escapeHtml(c.nuance)}</div>` : ""}
+          ${hasVal(c.warning) ? `<div style="font-size:calc(12.5px * var(--fs));color:var(--warn-text);margin-top:4px;">⚠️ ${escapeHtml(c.warning)}</div>` : ""}
         </div>`).join("");
 
       panel.innerHTML = `
@@ -1423,15 +1482,15 @@
           <div class="vocab-item" onclick="this.classList.toggle('open')">
             <div class="row-between">
               <div>
-                <strong style="font-size:17px;">${escapeHtml(c.term)}</strong>
-                <span style="color:var(--accent);font-size:13.5px;margin-left:6px;">${escapeHtml(c.reading)}</span>
+                <strong style="font-size:calc(17px * var(--fs));">${escapeHtml(c.term)}</strong>
+                <span style="color:var(--accent);font-size:calc(13.5px * var(--fs));margin-left:6px;">${escapeHtml(c.reading)}</span>
               </div>
               <div style="display:flex;gap:5px;">
                 <span class="badge accent">Lv.${Number(c.level) || 0}</span>
                 ${wrong > 0 ? `<span class="badge danger">錯${wrong}</span>` : ""}
               </div>
             </div>
-            <div style="font-size:14px;color:var(--text-sub);margin-top:4px;">${escapeHtml(c.meaning)}</div>
+            <div style="font-size:calc(14px * var(--fs));color:var(--text-sub);margin-top:4px;">${escapeHtml(c.meaning)}</div>
             <div class="vocab-detail">
               ${hasVal(c.pos) ? `<div class="field-block"><div class="field-label">詞性</div><div>${escapeHtml(c.pos)}</div></div>` : ""}
               ${hasVal(c.collocation) ? `<div class="field-block"><div class="field-label">🔗 常見搭配</div><div>${escapeHtml(c.collocation)}</div></div>` : ""}
@@ -1495,12 +1554,12 @@
 
         resultArea.innerHTML = added.map(item => `
           <div class="compare-item">
-            <div><strong>${escapeHtml(item.term)}</strong> <span style="color:var(--accent);font-size:13px;">${escapeHtml(item.reading)}</span> <span class="badge">${escapeHtml(item.pos)}</span></div>
-            <div style="font-size:13.5px;margin-top:4px;">${escapeHtml(item.meaning)}</div>
-            <div style="font-size:13px;color:var(--text-sub);margin-top:3px;">⚖️ ${escapeHtml(item.nuance)}</div>
+            <div><strong>${escapeHtml(item.term)}</strong> <span style="color:var(--accent);font-size:calc(13px * var(--fs));">${escapeHtml(item.reading)}</span> <span class="badge">${escapeHtml(item.pos)}</span></div>
+            <div style="font-size:calc(13.5px * var(--fs));margin-top:4px;">${escapeHtml(item.meaning)}</div>
+            <div style="font-size:calc(13px * var(--fs));color:var(--text-sub);margin-top:3px;">⚖️ ${escapeHtml(item.nuance)}</div>
           </div>`).join("");
       } catch (err) {
-        resultArea.innerHTML = `<div style="color:var(--danger);font-size:14px;">新增失敗：${escapeHtml(err.message)}</div>`;
+        resultArea.innerHTML = `<div style="color:var(--danger);font-size:calc(14px * var(--fs));">新增失敗：${escapeHtml(err.message)}</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = "AI 解析並存入詞庫";
@@ -1524,6 +1583,7 @@
 
     // ===== 啟動初始化（秒開本地快取 + 背景靜默同步）=====
     (function init() {
+      setFontSize(localStorage.getItem("jp_font_size") || "md");
       setTheme(localStorage.getItem("jp_theme") || "warm");
       try {
         const cached = localStorage.getItem("jp_vocab");
