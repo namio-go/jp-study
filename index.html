@@ -33,6 +33,9 @@
       --warn-bg: #fffbeb;
       --warn-border: #fcd34d;
       --warn-text: #92400e;
+      --note-bg: #eef2ff;
+      --note-border: #c7d2fe;
+      --note-text: #3730a3;
       --success: #16a34a;
       --success-soft: #f0fdf4;
       --shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
@@ -55,6 +58,9 @@
       --warn-bg: rgba(245, 158, 11, 0.12);
       --warn-border: rgba(245, 158, 11, 0.4);
       --warn-text: #fcd34d;
+      --note-bg: rgba(99, 102, 241, 0.15);
+      --note-border: rgba(129, 140, 248, 0.38);
+      --note-text: #c7d2fe;
       --success: #4ade80;
       --success-soft: rgba(74, 222, 128, 0.14);
       --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
@@ -77,6 +83,9 @@
       --warn-bg: #fdf5e2;
       --warn-border: #e2be76;
       --warn-text: #7a5210;
+      --note-bg: #eef5f0;
+      --note-border: #b8d3c1;
+      --note-text: #26543a;
       --success: #3d7a5a;
       --success-soft: #eaf5ef;
       --shadow: 0 4px 16px rgba(68, 50, 35, 0.08);
@@ -282,6 +291,11 @@
       border-bottom: 1px solid var(--border);
       padding-bottom: 12px;
       margin-bottom: 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .fc-term-sm {
@@ -295,6 +309,20 @@
       font-weight: 600;
       margin-left: 6px;
     }
+
+    .mini-edit-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: calc(12.5px * var(--fs));
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mini-edit-btn:active { opacity: 0.7; }
 
     .field-block {
       margin-bottom: 12px;
@@ -316,6 +344,62 @@
       padding: 10px 12px;
       font-size: calc(13.5px * var(--fs));
       margin-bottom: 12px;
+    }
+
+    .note-box {
+      background: var(--note-bg);
+      border: 1px solid var(--note-border);
+      color: var(--note-text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: calc(13.5px * var(--fs));
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+    }
+
+    /* ===== 防重複預警與攔截樣式 ===== */
+    .dup-preview {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-top: 6px;
+      font-size: calc(12.5px * var(--fs));
+    }
+
+    .dup-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .dup-chip {
+      border: 1px solid var(--warn-border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: calc(12.5px * var(--fs));
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .skip-card {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-top: 10px;
+      font-size: calc(13.5px * var(--fs));
+    }
+
+    .skip-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 9px;
     }
 
     .rating-grid {
@@ -484,7 +568,13 @@
       border-radius: 12px;
       padding: 11px 14px;
       font-size: max(16px, calc(15px * var(--fs)));
+      font-family: inherit;
       outline: none;
+    }
+
+    textarea.input {
+      resize: vertical;
+      line-height: 1.55;
     }
 
     .input:focus { border-color: var(--accent); }
@@ -540,7 +630,7 @@
     .nav-btn .nav-icon { font-size: 20px; line-height: 1.2; }
     .nav-btn.active { color: var(--accent); }
 
-    /* ===== 彈窗（新增詞彙 / 設定）===== */
+    /* ===== 彈窗（新增詞彙 / 編輯 / 設定）===== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -687,7 +777,7 @@
 
       <div class="card">
         <div class="section-title">
-          <span>🏷️ 主題群組（近義詞集中戰）</span>
+          <span>🏷️ 主題群組（近義詞與文法專攻）</span>
           <span id="tagCountBadge" class="badge">0 組</span>
         </div>
         <div id="tagCloud" class="tag-cloud"></div>
@@ -698,7 +788,7 @@
     <!-- 4. 詞庫搜尋與直接新增分頁 -->
     <section id="tab-vocab" class="tab-page">
       <div class="search-bar">
-        <input id="searchInput" class="input" type="search" placeholder="即時搜尋：日文、假名、中文、標籤..." />
+        <input id="searchInput" class="input" type="search" placeholder="即時搜尋：日文、假名、中文、筆記、標籤..." />
         <button class="btn btn-primary" style="flex-shrink:0;" onclick="openAddModal()">＋ 新增</button>
       </div>
       <div id="vocabStats" class="sync-dot" style="margin:0 4px 10px;"></div>
@@ -726,25 +816,71 @@
   <div id="addModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'addModal')">
     <div class="modal-sheet">
       <div class="row-between" style="margin-bottom:12px;">
-        <strong style="font-size:calc(17px * var(--fs));">＋ 查詞並自動拆卡入庫</strong>
+        <strong style="font-size:calc(17px * var(--fs));">＋ 查詞／中文反查／文法入庫</strong>
         <button class="icon-btn" onclick="closeModal('addModal')">✕</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;">
         <div>
-          <div class="field-label">日文詞彙或慣用句（多詞用空白隔開，會自動拆卡）</div>
-          <input id="addTerm" class="input" placeholder="例如：焦る 焦れる" />
+          <div class="field-label">日文詞彙（多詞空白隔開）、中文（如：著急）或文法（如：〜ざるを得ない）</div>
+          <input id="addTerm" class="input" placeholder="例：焦る 焦れる ／ 著急 ／ 〜ざるを得ない" />
+          <div id="dupPreviewBox" class="dup-preview" style="display:none;"></div>
         </div>
         <div>
-          <div class="field-label">原句或語境（選填）</div>
-          <input id="addContext" class="input" placeholder="貼上看到的例句或情境（可留空）" />
+          <div class="field-label">原句或語境（選填：貼入日文原句時，AI 會優先保留作例句）</div>
+          <textarea id="addContext" class="input" rows="2" placeholder="貼上看到的日文原句或台詞（可留空）"></textarea>
+        </div>
+        <div>
+          <div class="field-label">💡 我的理解／備註（選填：記憶口訣或個人心得）</div>
+          <textarea id="addMyNote" class="input" rows="2" placeholder="寫下自己的記憶點或備註（可留空，之後也能隨時編輯）"></textarea>
         </div>
         <div>
           <div class="field-label">出處（選填）</div>
           <input id="addSource" class="input" placeholder="例如：日劇、新聞（預設：日常查詢）" />
         </div>
-        <button id="btnSubmitAdd" class="btn btn-primary" onclick="submitAddTerm()">AI 解析並存入詞庫</button>
+        <button id="btnSubmitAdd" class="btn btn-primary" onclick="submitAddTerm()">AI 解析並存入詞庫（自動防重複）</button>
       </div>
       <div id="addResultArea" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- 編輯卡片與個人筆記彈窗 -->
+  <div id="editModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'editModal')">
+    <div class="modal-sheet">
+      <div class="row-between" style="margin-bottom:12px;">
+        <strong id="editModalTitle" style="font-size:calc(17px * var(--fs));">✏️ 編輯筆記與內容</strong>
+        <button class="icon-btn" onclick="closeModal('editModal')">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div>
+          <div class="field-label">💡 我的筆記（個人理解、口訣、自訂提醒）</div>
+          <textarea id="editMyNote" class="input" rows="3" placeholder="寫下你自己的理解方式、記憶口訣或聯想..."></textarea>
+        </div>
+        <div>
+          <div class="field-label">📝 例句（可換成自己更想用的句子或台詞）</div>
+          <textarea id="editExample" class="input" rows="3"></textarea>
+        </div>
+        <div>
+          <div class="field-label">📌 核心語感</div>
+          <input id="editMeaning" class="input" />
+        </div>
+        <div>
+          <div class="field-label">🔗 常見搭配（Collocation／慣用接法）</div>
+          <input id="editCollocation" class="input" />
+        </div>
+        <div>
+          <div class="field-label">⚖️ 近義／反義／近似文法辨析</div>
+          <textarea id="editNuance" class="input" rows="2"></textarea>
+        </div>
+        <div>
+          <div class="field-label">⚠️ 防雷提醒</div>
+          <input id="editWarning" class="input" />
+        </div>
+        <div>
+          <div class="field-label">🏷️ 主題標籤（以 # 開頭、空白分隔）</div>
+          <input id="editTags" class="input" />
+        </div>
+        <button id="btnSaveEdit" class="btn btn-primary" onclick="submitEditCard()">儲存修改並同步試算表</button>
+      </div>
     </div>
   </div>
 
@@ -791,6 +927,11 @@
     let apiUrl = localStorage.getItem("jp_api_url") || "";
     let vocab = [];
     let currentTab = "flash";
+    let editingCardId = null;
+
+    // 被後端攔截的重複項目暫存（供編輯舊卡或強制新增使用）
+    let lastSkippedEntries = [];
+    let lastSkippedMeta = { source: "日常查詢", my_note: "" };
 
     // 專攻篩選狀態（null 代表一般排程模式）
     let focusFilter = null; // { label: string, ids: Set<string> }
@@ -824,6 +965,14 @@
     function hasVal(v) {
       const s = String(v ?? "").trim();
       return s !== "" && s !== "無";
+    }
+
+    function normalizeTerm(str) {
+      return String(str || "")
+        .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/[〜～・…\.\s \-－_＿「」『』【】\(\)（）\[\]、,。！？!?]/g, "")
+        .toLowerCase()
+        .trim();
     }
 
     function getTodayStr(offsetDays = 0) {
@@ -989,7 +1138,7 @@
     }
 
     // ===== 1. 閃卡邏輯（每日 10 題防堆積）=====
-    function buildFlashQueue(appendExtra = false) {
+    function buildFlashQueue() {
       const today = getTodayStr();
       const banner = document.getElementById("flashFocusBanner");
 
@@ -1081,9 +1230,13 @@
         </div>
         <div class="fc-back">
           <div class="fc-header-back">
-            <span class="fc-term-sm">${escapeHtml(card.term)}</span>
-            <span class="fc-reading">${escapeHtml(card.reading)}</span>
+            <div>
+              <span class="fc-term-sm">${escapeHtml(card.term)}</span>
+              <span class="fc-reading">${escapeHtml(card.reading)}</span>
+            </div>
+            <button class="mini-edit-btn" onclick="event.stopPropagation(); openEditModal('${escapeHtml(card.id)}')">✏️ 編輯</button>
           </div>
+          ${hasVal(card.my_note) ? `<div class="note-box"><strong>💡 我的筆記：</strong>\n${escapeHtml(card.my_note)}</div>` : ""}
           <div class="field-block">
             <div class="field-label">📌 核心語感</div>
             <div>${escapeHtml(card.meaning)}</div>
@@ -1178,6 +1331,8 @@
         nuance: card.nuance,
         collocation: card.collocation,
         warning: card.warning,
+        tags: card.tags || "",
+        my_note: card.my_note || "",
         level: Number(card.level) || 0
       }).then(res => res.quiz);
 
@@ -1279,6 +1434,10 @@
           ? `<div class="badge success" style="font-size:calc(13px * var(--fs));padding:6px 12px;margin-bottom:12px;">✅ 答對！熟練度升至 Lv.${reviewOutcome.nextLevel}（${reviewOutcome.daysToAdd} 天後複習）</div>`
           : `<div class="badge danger" style="font-size:calc(13px * var(--fs));padding:6px 12px;margin-bottom:12px;">❌ 答錯，熟練度歸零明天重考（已計入弱點）</div>`;
 
+        const myNoteHtml = hasVal(card.my_note)
+          ? `<div class="note-box"><strong>💡 我的筆記：</strong>\n${escapeHtml(card.my_note)}</div>`
+          : "";
+
         const expHtml = explains.map((txt, idx) => `
           <div class="explain-item ${idx === ansIdx ? "is-ans" : ""}">
             <strong>${idx + 1}. ${idx === ansIdx ? "✅ " : ""}</strong>${escapeHtml(txt)}
@@ -1287,6 +1446,7 @@
         resultHtml = `
           <div class="explain-box">
             ${statusBanner}
+            ${myNoteHtml}
             <div class="field-label" style="margin-bottom:8px;">📖 四選項讀音與詳解（目標詞：${escapeHtml(card.term)}）</div>
             ${expHtml}
             <div class="row-between" style="margin-top:14px;">
@@ -1411,6 +1571,7 @@
             ${hasVal(c.pos) ? `<span class="badge">${escapeHtml(c.pos)}</span>` : ""}
           </div>
           <div style="font-size:calc(13.5px * var(--fs));margin-top:4px;">${escapeHtml(c.meaning)}</div>
+          ${hasVal(c.my_note) ? `<div style="font-size:calc(13px * var(--fs));color:var(--note-text);margin-top:4px;">💡 ${escapeHtml(c.my_note)}</div>` : ""}
           ${hasVal(c.nuance) ? `<div style="font-size:calc(13px * var(--fs));color:var(--text-sub);margin-top:4px;">⚖️ ${escapeHtml(c.nuance)}</div>` : ""}
           ${hasVal(c.warning) ? `<div style="font-size:calc(12.5px * var(--fs));color:var(--warn-text);margin-top:4px;">⚠️ ${escapeHtml(c.warning)}</div>` : ""}
         </div>`).join("");
@@ -1461,7 +1622,7 @@
 
       const filtered = [...vocab].reverse().filter(c => {
         if (!q) return true;
-        const hay = [c.term, c.reading, c.meaning, c.nuance, c.collocation, c.derivatives, c.tags, c.source]
+        const hay = [c.term, c.reading, c.meaning, c.nuance, c.collocation, c.derivatives, c.tags, c.source, c.example, c.my_note]
           .join(" ")
           .toLowerCase();
         return hay.includes(q);
@@ -1486,29 +1647,193 @@
                 <span style="color:var(--accent);font-size:calc(13.5px * var(--fs));margin-left:6px;">${escapeHtml(c.reading)}</span>
               </div>
               <div style="display:flex;gap:5px;">
+                ${hasVal(c.my_note) ? `<span class="badge">💡</span>` : ""}
                 <span class="badge accent">Lv.${Number(c.level) || 0}</span>
                 ${wrong > 0 ? `<span class="badge danger">錯${wrong}</span>` : ""}
               </div>
             </div>
             <div style="font-size:calc(14px * var(--fs));color:var(--text-sub);margin-top:4px;">${escapeHtml(c.meaning)}</div>
             <div class="vocab-detail">
-              ${hasVal(c.pos) ? `<div class="field-block"><div class="field-label">詞性</div><div>${escapeHtml(c.pos)}</div></div>` : ""}
+              ${hasVal(c.my_note) ? `<div class="note-box"><strong>💡 我的筆記：</strong>\n${escapeHtml(c.my_note)}</div>` : ""}
+              ${hasVal(c.pos) ? `<div class="field-block"><div class="field-label">詞性／接續</div><div>${escapeHtml(c.pos)}</div></div>` : ""}
               ${hasVal(c.collocation) ? `<div class="field-block"><div class="field-label">🔗 常見搭配</div><div>${escapeHtml(c.collocation)}</div></div>` : ""}
               ${hasVal(c.nuance) ? `<div class="field-block"><div class="field-label">⚖️ 近義／反義辨析</div><div>${escapeHtml(c.nuance)}</div></div>` : ""}
               ${hasVal(c.derivatives) ? `<div class="field-block"><div class="field-label">🌱 衍生詞</div><div>${escapeHtml(c.derivatives)}</div></div>` : ""}
               ${hasVal(c.warning) ? `<div class="warn-box"><strong>⚠️ 防雷提醒：</strong>${escapeHtml(c.warning)}</div>` : ""}
               ${hasVal(c.example) ? `<div class="field-block"><div class="field-label">📝 例句</div><div style="white-space:pre-wrap;">${escapeHtml(c.example)}</div></div>` : ""}
-              <div class="sync-dot">標籤：${escapeHtml(c.tags || "無")} ｜ 下次複習：${escapeHtml(c.next_review || "-")} ｜ 出處：${escapeHtml(c.source || "-")}</div>
+              <div class="row-between" style="margin-top:8px;">
+                <div class="sync-dot">標籤：${escapeHtml(c.tags || "無")} ｜ 下次複習：${escapeHtml(c.next_review || "-")} ｜ 出處：${escapeHtml(c.source || "-")}</div>
+                <button class="mini-edit-btn" onclick="event.stopPropagation(); openEditModal('${escapeHtml(c.id)}')">✏️ 編輯</button>
+              </div>
             </div>
           </div>`;
       }).join("");
     }
 
-    // ===== 彈窗控制 =====
+    // ===== 新增視窗：即時防重複預警 =====
+    document.getElementById("addTerm").addEventListener("input", checkLiveDuplicates);
+
+    function checkLiveDuplicates() {
+      const box = document.getElementById("dupPreviewBox");
+      const raw = document.getElementById("addTerm").value.trim();
+      if (!raw || vocab.length === 0) {
+        box.style.display = "none";
+        return;
+      }
+
+      const tokens = raw.split(/[\s,，、/／]+/).map(t => t.trim()).filter(Boolean);
+      const matchedMap = new Map();
+
+      tokens.forEach(tok => {
+        const nt = normalizeTerm(tok);
+        const lowTok = tok.toLowerCase();
+        if (!nt) return;
+
+        vocab.forEach(c => {
+          if (matchedMap.has(c.id)) return;
+          const ct = normalizeTerm(c.term);
+          const cr = normalizeTerm(c.reading);
+          const tagsLow = String(c.tags || "").toLowerCase();
+          const meanLow = String(c.meaning || "").toLowerCase();
+
+          const exactMatch = ct && ct === nt;
+          const partialTermMatch = nt.length >= 2 && ct.length >= 2 && (ct.includes(nt) || nt.includes(ct));
+          const readMatch = nt.length >= 2 && cr && (cr === nt || cr.includes(nt));
+          const zhTagMatch = lowTok.length >= 2 && (tagsLow.includes(lowTok) || meanLow.includes(lowTok));
+
+          if (exactMatch || partialTermMatch || readMatch || zhTagMatch) {
+            matchedMap.set(c.id, c);
+          }
+        });
+      });
+
+      const matches = [...matchedMap.values()].slice(0, 6);
+      if (matches.length === 0) {
+        box.style.display = "none";
+        return;
+      }
+
+      const chipsHtml = matches.map(c => `
+        <button type="button" class="dup-chip" onclick="editFromAddModal('${escapeHtml(c.id)}')">
+          ${escapeHtml(c.term)} ✏️
+        </button>`).join("");
+
+      box.innerHTML = `
+        <div><strong>⚠️ 詞庫已有相關／重複卡片</strong>（點擊可直接編輯補充，或照常送出由系統自動過濾重複）：</div>
+        <div class="dup-chip-list">${chipsHtml}</div>
+      `;
+      box.style.display = "block";
+    }
+
+    function editFromAddModal(cardId) {
+      closeModal("addModal");
+      openEditModal(cardId);
+    }
+
+    function editSkippedExisting(idx) {
+      const entry = lastSkippedEntries[idx];
+      if (!entry || !entry.existing) return;
+      if (!vocab.find(c => c.id === entry.existing.id)) {
+        vocab.push(entry.existing);
+        saveLocalVocab();
+      }
+      closeModal("addModal");
+      openEditModal(entry.existing.id);
+    }
+
+    async function forceAddSkipped(idx) {
+      const entry = lastSkippedEntries[idx];
+      if (!entry || !entry.candidate) return;
+      const btn = document.getElementById(`btnForceSkip_${idx}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "寫入中...";
+      }
+      try {
+        const res = await postApi({
+          action: "add",
+          forceItem: entry.candidate,
+          source: lastSkippedMeta.source,
+          my_note: lastSkippedMeta.my_note
+        });
+        const added = res.items || [];
+        vocab.push(...added);
+        saveLocalVocab();
+        refreshAllViews();
+        showToast(`已強制存入：${entry.candidate.term}`);
+        if (btn) btn.textContent = "✅ 已存為獨立新卡";
+      } catch (err) {
+        showToast("寫入失敗：" + err.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "＋ 仍要存為獨立新卡";
+        }
+      }
+    }
+
+    // ===== 彈窗控制（新增 / 編輯 / 設定）=====
     function openAddModal() {
       document.getElementById("addResultArea").innerHTML = "";
+      document.getElementById("dupPreviewBox").style.display = "none";
+      lastSkippedEntries = [];
       document.getElementById("addModal").classList.add("open");
-      setTimeout(() => document.getElementById("addTerm").focus(), 100);
+      setTimeout(() => {
+        document.getElementById("addTerm").focus();
+        checkLiveDuplicates();
+      }, 100);
+    }
+
+    function openEditModal(cardId) {
+      const card = vocab.find(c => c.id === cardId);
+      if (!card) return;
+      editingCardId = cardId;
+      document.getElementById("editModalTitle").textContent = `✏️ 編輯：${card.term}`;
+      document.getElementById("editMyNote").value = card.my_note || "";
+      document.getElementById("editExample").value = card.example || "";
+      document.getElementById("editMeaning").value = card.meaning || "";
+      document.getElementById("editCollocation").value = card.collocation || "";
+      document.getElementById("editNuance").value = card.nuance || "";
+      document.getElementById("editWarning").value = card.warning || "";
+      document.getElementById("editTags").value = card.tags || "";
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    async function submitEditCard() {
+      if (!editingCardId) return;
+      const card = vocab.find(c => c.id === editingCardId);
+      if (!card) return;
+
+      const updatedFields = {
+        my_note: document.getElementById("editMyNote").value.trim(),
+        example: document.getElementById("editExample").value.trim(),
+        meaning: document.getElementById("editMeaning").value.trim(),
+        collocation: document.getElementById("editCollocation").value.trim(),
+        nuance: document.getElementById("editNuance").value.trim(),
+        warning: document.getElementById("editWarning").value.trim(),
+        tags: document.getElementById("editTags").value.trim()
+      };
+
+      const btn = document.getElementById("btnSaveEdit");
+      btn.disabled = true;
+      btn.textContent = "儲存中...";
+
+      // 先更新本地資料並立即更新畫面（保留目前閃卡位置）
+      Object.assign(card, updatedFields);
+      saveLocalVocab();
+      renderFlashcard();
+      renderFocusTab();
+      renderVocabList();
+
+      try {
+        await postApi({ action: "update", id: card.id, ...updatedFields });
+        closeModal("editModal");
+        showToast("已儲存修改並同步至試算表");
+      } catch (err) {
+        showToast("本地已更新，但試算表同步失敗：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "儲存修改並同步試算表";
+      }
     }
 
     function openSettingsModal() {
@@ -1529,40 +1854,78 @@
     async function submitAddTerm() {
       const term = document.getElementById("addTerm").value.trim();
       const context = document.getElementById("addContext").value.trim();
+      const my_note = document.getElementById("addMyNote").value.trim();
       const source = document.getElementById("addSource").value.trim() || "日常查詢";
       if (!term) {
-        showToast("請輸入要查詢的日文詞彙");
+        showToast("請輸入要查詢的日文、中文或文法");
         return;
       }
 
       const btn = document.getElementById("btnSubmitAdd");
       const resultArea = document.getElementById("addResultArea");
       btn.disabled = true;
-      btn.textContent = "AI 解析並自動拆卡中...";
+      btn.textContent = "AI 解析並檢查重複中...";
       resultArea.innerHTML = `<div style="text-align:center;padding:12px;"><span class="spinner"></span></div>`;
 
       try {
-        const res = await postApi({ action: "add", term, context, source });
+        const res = await postApi({ action: "add", term, context, my_note, source });
         const added = res.items || [];
-        vocab.push(...added);
-        saveLocalVocab();
-        refreshAllViews();
+        const skipped = res.skipped || [];
+        lastSkippedEntries = skipped;
+        lastSkippedMeta = { source, my_note };
 
-        document.getElementById("addTerm").value = "";
-        document.getElementById("addContext").value = "";
-        showToast(`成功存入 ${added.length} 張卡片`);
+        if (added.length > 0) {
+          vocab.push(...added);
+          saveLocalVocab();
+          refreshAllViews();
+          document.getElementById("addTerm").value = "";
+          document.getElementById("addContext").value = "";
+          document.getElementById("addMyNote").value = "";
+          document.getElementById("dupPreviewBox").style.display = "none";
+        }
 
-        resultArea.innerHTML = added.map(item => `
-          <div class="compare-item">
-            <div><strong>${escapeHtml(item.term)}</strong> <span style="color:var(--accent);font-size:calc(13px * var(--fs));">${escapeHtml(item.reading)}</span> <span class="badge">${escapeHtml(item.pos)}</span></div>
-            <div style="font-size:calc(13.5px * var(--fs));margin-top:4px;">${escapeHtml(item.meaning)}</div>
-            <div style="font-size:calc(13px * var(--fs));color:var(--text-sub);margin-top:3px;">⚖️ ${escapeHtml(item.nuance)}</div>
-          </div>`).join("");
+        if (added.length > 0 && skipped.length > 0) {
+          showToast(`存入 ${added.length} 張新卡，攔截 ${skipped.length} 張重複`);
+        } else if (added.length > 0) {
+          showToast(`成功存入 ${added.length} 張卡片`);
+        } else if (skipped.length > 0) {
+          showToast(`已自動攔截 ${skipped.length} 張重複／相近詞`);
+        }
+
+        const addedHtml = added.length > 0 ? `
+          <div class="field-label" style="color:var(--success);margin-bottom:4px;">✅ 已存入 ${added.length} 張新卡</div>
+          ${added.map(item => `
+            <div class="compare-item">
+              <div><strong>${escapeHtml(item.term)}</strong> <span style="color:var(--accent);font-size:calc(13px * var(--fs));">${escapeHtml(item.reading)}</span> <span class="badge">${escapeHtml(item.pos)}</span></div>
+              <div style="font-size:calc(13.5px * var(--fs));margin-top:4px;">${escapeHtml(item.meaning)}</div>
+              <div style="font-size:calc(13px * var(--fs));color:var(--text-sub);margin-top:3px;">⚖️ ${escapeHtml(item.nuance)}</div>
+            </div>`).join("")}
+        ` : "";
+
+        const skippedHtml = skipped.length > 0 ? `
+          <div class="field-label" style="color:var(--warn-text);margin-top:${added.length > 0 ? "12px" : "0"};">⚠️ 已自動攔截 ${skipped.length} 張重複／相近詞（未寫入試算表）</div>
+          ${skipped.map((entry, idx) => `
+            <div class="skip-card">
+              <div><strong>${escapeHtml(entry.candidate.term)}</strong> <span class="badge">${escapeHtml(entry.reason)}</span></div>
+              <div style="font-size:calc(13px * var(--fs));color:var(--warn-text);margin-top:4px;">
+                比對到現有舊卡：<strong>${escapeHtml(entry.existing.term)}</strong>（${escapeHtml(entry.existing.reading || "")}）
+              </div>
+              <div style="font-size:calc(13px * var(--fs));color:var(--text-sub);margin-top:4px;">
+                AI 解析：${escapeHtml(entry.candidate.meaning)}
+              </div>
+              <div class="skip-actions">
+                <button type="button" class="mini-edit-btn" onclick="editSkippedExisting(${idx})">✏️ 編輯舊卡補充</button>
+                <button type="button" id="btnForceSkip_${idx}" class="mini-edit-btn" onclick="forceAddSkipped(${idx})">＋ 仍要存為獨立新卡</button>
+              </div>
+            </div>`).join("")}
+        ` : "";
+
+        resultArea.innerHTML = addedHtml + skippedHtml;
       } catch (err) {
         resultArea.innerHTML = `<div style="color:var(--danger);font-size:calc(14px * var(--fs));">新增失敗：${escapeHtml(err.message)}</div>`;
       } finally {
         btn.disabled = false;
-        btn.textContent = "AI 解析並存入詞庫";
+        btn.textContent = "AI 解析並存入詞庫（自動防重複）";
       }
     }
 
