@@ -954,7 +954,6 @@
     const THEME_ICONS = { light: "☀️", dark: "🌙", warm: "🌸" };
     const FONT_ORDER = ["md", "lg", "xl", "xxl"];
     const FONT_LABELS = { md: "標準", lg: "大", xl: "特大", xxl: "超大" };
-    // 判定「同詞組全員達 Lv.3+」時排除的通用分類標籤
     const GENERIC_GROUP_TAGS = new Set(["#文法", "#文型", "#單字", "#慣用句"]);
 
     let apiUrl = localStorage.getItem("jp_api_url") || "";
@@ -962,12 +961,9 @@
     let currentTab = "flash";
     let editingCardId = null;
 
-    // 被後端攔截的重複項目暫存（供編輯舊卡或強制新增使用）
     let lastSkippedEntries = [];
     let lastSkippedMeta = { source: "日常查詢", my_note: "" };
-
-    // 專攻篩選狀態（null 代表一般排程模式）
-    let focusFilter = null; // { label: string, ids: Set<string> }
+    let focusFilter = null;
 
     // 閃卡狀態
     let flashQueue = [];
@@ -975,12 +971,14 @@
     let flashFlipped = false;
     let remainingDueCount = 0;
 
-    // AI 測驗狀態（內建背景預載快取）
+    // AI 測驗狀態（含逾時防護、順序預載與防覆蓋編號）
     let quizQueue = [];
     let quizIndex = 0;
     let quizAnswered = false;
     let currentQuizData = null;
+    let quizLoadToken = 0;
     const quizPrefetchCache = new Map(); // cardId -> Promise<quiz>
+    const quizReadyIds = new Set();
 
     // 專攻分頁已選標籤
     let selectedTag = "";
@@ -1031,7 +1029,6 @@
       return Array.isArray(cards) && cards.length >= 2 && cards.every(c => (Number(c.level) || 0) >= 3);
     }
 
-    // 檢查該卡片所屬的 #主題標籤 是否已全員達 Lv.3+（回傳同組詞彙供 JLPT 詞組實戰出題）
     function getGroupMasteryInfo(card) {
       if ((Number(card.level) || 0) < 3) {
         return { isGroupMastered: false, groupTag: "", groupMembers: [] };
@@ -1101,20 +1098,32 @@
       showToast(`已切換為${next === "light" ? "淺色" : next === "dark" ? "深色" : "日系粉彩"}主題`);
     });
 
-    // ===== GAS API 連線（採 text/plain 避開 CORS 預檢）=====
-    async function postApi(payload) {
+    // ===== GAS API 連線（含自動逾時保護，避免 Safari 連線中斷造成無限轉圈）=====
+    async function postApi(payload, timeoutMs = 30000) {
       if (!apiUrl) throw new Error("尚未設定 GAS 網址");
-      const res = await fetch(apiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
-        redirect: "follow"
-      });
-      const json = await res.json();
-      if (json.status !== "success") {
-        throw new Error(json.message || "後端回傳錯誤");
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          redirect: "follow",
+          signal: controller ? controller.signal : undefined
+        });
+        const json = await res.json();
+        if (json.status !== "success") {
+          throw new Error(json.message || "後端回傳錯誤");
+        }
+        return json;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          throw new Error("等待回應逾時（超過 30 秒），請點重試或換下一題");
+        }
+        throw err;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-      return json;
     }
 
     async function syncFromServer(silent = false) {
@@ -1169,15 +1178,14 @@
       card.wrong_count = currentWrong;
       saveLocalVocab();
 
-      // 背景送回 GAS 存檔，不卡住介面操作
-      postApi({ action: "review", id: card.id, rating }).catch(() => {
+      postApi({ action: "review", id: card.id, rating }, 20000).catch(() => {
         showToast("背景存檔失敗，稍後請點右上角同步");
       });
 
       return { nextLevel, daysToAdd, nextReviewStr, currentWrong };
     }
 
-    // ===== 刪除卡片核心邏輯（同步刪除試算表整列與本機快取）=====
+    // ===== 刪除卡片核心邏輯 =====
     async function deleteCardById(cardId, triggerBtn = null, onSuccessCb = null) {
       const card = vocab.find(c => c.id === cardId);
       if (!card) return false;
@@ -1192,18 +1200,15 @@
       }
 
       try {
-        await postApi({ action: "delete", id: cardId });
+        await postApi({ action: "delete", id: cardId }, 20000);
 
-        // 1. 移除本機詞庫並更新快取
         vocab = vocab.filter(c => c.id !== cardId);
         saveLocalVocab();
 
-        // 2. 更新專攻篩選清單
         if (focusFilter && focusFilter.ids) {
           focusFilter.ids.delete(cardId);
         }
 
-        // 3. 更新目前閃卡佇列（維持當前閱讀進度不跳過下一張）
         const idxInFlash = flashQueue.findIndex(c => c.id === cardId);
         if (idxInFlash !== -1) {
           flashQueue.splice(idxInFlash, 1);
@@ -1214,8 +1219,8 @@
           }
         }
 
-        // 4. 更新目前 AI 測驗佇列與預載快取
         quizPrefetchCache.delete(cardId);
+        quizReadyIds.delete(cardId);
         const idxInQuiz = quizQueue.findIndex(c => c.id === cardId);
         if (idxInQuiz !== -1) {
           quizQueue.splice(idxInQuiz, 1);
@@ -1230,7 +1235,6 @@
           }
         }
 
-        // 5. 立即重繪各分頁
         renderFlashcard();
         renderFocusTab();
         renderVocabList();
@@ -1295,7 +1299,7 @@
       }
     }
 
-    // ===== 1. 閃卡邏輯（每日 10 題防堆積）=====
+    // ===== 1. 閃卡邏輯 =====
     function buildFlashQueue() {
       const today = getTodayStr();
       const banner = document.getElementById("flashFocusBanner");
@@ -1314,7 +1318,6 @@
       const due = vocab
         .filter(c => String(c.next_review || "") <= today)
         .sort((a, b) => {
-          // 優先排弱點詞與低熟練度詞
           const wrongDiff = (Number(b.wrong_count) || 0) - (Number(a.wrong_count) || 0);
           if (wrongDiff !== 0) return wrongDiff;
           return (Number(a.level) || 0) - (Number(b.level) || 0);
@@ -1442,7 +1445,7 @@
       renderFlashcard();
     }
 
-    // ===== 2. AI 測驗邏輯（方式 A 連動熟練度 + 背景預載下一題 + 詞組全員 Lv.3+ 解鎖）=====
+    // ===== 2. AI 測驗邏輯（順序預載 + 30 秒逾時保護 + 10 秒手動切換按鈕）=====
     function buildQuizQueue() {
       const today = getTodayStr();
       const banner = document.getElementById("quizFocusBanner");
@@ -1464,7 +1467,9 @@
       quizIndex = 0;
       quizAnswered = false;
       currentQuizData = null;
+      quizLoadToken += 1;
       quizPrefetchCache.clear();
+      quizReadyIds.clear();
     }
 
     function shuffle(arr) {
@@ -1496,7 +1501,14 @@
         isGroupMastered: groupInfo.isGroupMastered,
         groupTag: groupInfo.groupTag,
         groupMembers: groupInfo.groupMembers
-      }).then(res => res.quiz);
+      }, 30000).then(res => {
+        quizReadyIds.add(card.id);
+        return res.quiz;
+      }).catch(err => {
+        quizPrefetchCache.delete(card.id);
+        quizReadyIds.delete(card.id);
+        throw err;
+      });
 
       quizPrefetchCache.set(card.id, p);
       return p;
@@ -1515,6 +1527,15 @@
       }
     }
 
+    function retryCurrentQuiz() {
+      const card = quizQueue[quizIndex];
+      if (card) {
+        quizPrefetchCache.delete(card.id);
+        quizReadyIds.delete(card.id);
+      }
+      loadCurrentQuiz();
+    }
+
     async function loadCurrentQuiz() {
       const container = document.getElementById("quizContainer");
       if (quizQueue.length === 0) {
@@ -1531,39 +1552,59 @@
         return;
       }
 
+      const myToken = ++quizLoadToken;
       const card = quizQueue[quizIndex];
       quizAnswered = false;
       currentQuizData = null;
 
-      // 盲測載入畫面：不提前透露目標詞彙與熟練度等級
+      // 盲測載入畫面＋10 秒後顯示手動脫困按鈕
       container.innerHTML = `
         <div class="card empty-state">
           <div class="spinner" style="margin-bottom:12px;"></div>
           <div style="font-size:calc(14px * var(--fs));">測驗題目載入中（第 ${quizIndex + 1} 題）...</div>
+          <div id="quizSlowActions" style="display:none;margin-top:16px;">
+            <div class="sync-dot" style="margin-bottom:10px;">載入時間較長（高階題型或網路繁忙），可重試或直接跳題</div>
+            <div style="display:flex;gap:10px;justify-content:center;">
+              <button class="btn btn-primary" onclick="retryCurrentQuiz()">重試此題</button>
+              <button class="btn btn-outline" onclick="nextQuiz()">換下一題</button>
+            </div>
+          </div>
         </div>`;
 
-      // 背景預載下一題（若存在），讓按「下一題」時接近瞬間切換
-      const nextCard = quizQueue[quizIndex + 1];
-      if (nextCard) {
-        fetchQuizForCard(nextCard).then(() => {
-          const hint = document.getElementById("prefetchHint");
-          if (hint) hint.textContent = "⚡ 下一題已就緒";
-        }).catch(() => {
-          quizPrefetchCache.delete(nextCard.id);
-        });
-      }
+      const slowTimer = setTimeout(() => {
+        if (myToken !== quizLoadToken) return;
+        const slowEl = document.getElementById("quizSlowActions");
+        if (slowEl) slowEl.style.display = "block";
+      }, 10000);
 
       try {
         const quiz = await fetchQuizForCard(card);
+        clearTimeout(slowTimer);
+        if (myToken !== quizLoadToken) return;
+
         currentQuizData = { card, quiz };
         renderQuizCard(null);
+
+        // 等當前題目顯示出來後，才靜默預載下一題（避免同時連發互卡）
+        const nextCard = quizQueue[quizIndex + 1];
+        if (nextCard && !quizPrefetchCache.has(nextCard.id)) {
+          fetchQuizForCard(nextCard).then(() => {
+            const hint = document.getElementById("prefetchHint");
+            if (hint && quizQueue[quizIndex + 1] && quizQueue[quizIndex + 1].id === nextCard.id) {
+              hint.textContent = "⚡ 下一題已就緒";
+            }
+          }).catch(() => {});
+        }
       } catch (err) {
+        clearTimeout(slowTimer);
+        if (myToken !== quizLoadToken) return;
         quizPrefetchCache.delete(card.id);
+        quizReadyIds.delete(card.id);
         container.innerHTML = `
           <div class="card empty-state">
             <p style="color:var(--danger);margin-bottom:14px;">出題暫時失敗：${escapeHtml(err.message)}</p>
             <div style="display:flex;gap:10px;justify-content:center;">
-              <button class="btn btn-primary" onclick="loadCurrentQuiz()">重試此題</button>
+              <button class="btn btn-primary" onclick="retryCurrentQuiz()">重試此題</button>
               <button class="btn btn-outline" onclick="nextQuiz()">跳過換下一題</button>
             </div>
           </div>`;
@@ -1606,6 +1647,9 @@
             <strong>${idx + 1}. ${idx === ansIdx ? "✅ " : ""}</strong>${escapeHtml(txt)}
           </div>`).join("");
 
+        const nextCard = quizQueue[quizIndex + 1];
+        const nextReadyText = (nextCard && quizReadyIds.has(nextCard.id)) ? "⚡ 下一題已就緒" : "";
+
         resultHtml = `
           <div class="explain-box">
             ${statusBanner}
@@ -1613,7 +1657,7 @@
             <div class="field-label" style="margin-bottom:8px;">📖 四選項讀音與詳解（對應詞庫：${escapeHtml(card.term)}）</div>
             ${expHtml}
             <div class="row-between" style="margin-top:14px;">
-              <span id="prefetchHint" class="sync-dot"></span>
+              <span id="prefetchHint" class="sync-dot">${nextReadyText}</span>
               <button class="btn btn-primary" onclick="nextQuiz()">下一題 →</button>
             </div>
           </div>`;
@@ -1639,7 +1683,6 @@
       quizAnswered = true;
       const { card, quiz } = currentQuizData;
       const isCorrect = selectedIdx === Number(quiz.answerIndex);
-      // 方式 A：測驗結果直接連動 SRS 熟練度與弱點統計
       const outcome = applyReview(card, isCorrect ? "good" : "forgot");
       renderQuizCard(selectedIdx, outcome);
     }
@@ -1654,9 +1697,8 @@
       loadCurrentQuiz();
     }
 
-    // ===== 3. 專攻分頁（頑固弱點 + 主題群組標籤）=====
+    // ===== 3. 專攻分頁 =====
     function renderFocusTab() {
-      // 頑固弱點（答錯 >= 2 次）
       const weakCards = vocab
         .filter(c => (Number(c.wrong_count) || 0) >= 2)
         .sort((a, b) => (Number(b.wrong_count) || 0) - (Number(a.wrong_count) || 0));
@@ -1685,7 +1727,6 @@
         `;
       }
 
-      // 主題群組標籤統計
       const tagMap = new Map();
       vocab.forEach(c => {
         parseTags(c.tags).forEach(t => {
@@ -1931,7 +1972,7 @@
           forceItem: entry.candidate,
           source: lastSkippedMeta.source,
           my_note: lastSkippedMeta.my_note
-        });
+        }, 25000);
         const added = res.items || [];
         vocab.push(...added);
         saveLocalVocab();
@@ -1947,7 +1988,7 @@
       }
     }
 
-    // ===== 彈窗控制（新增 / 編輯 / 設定）=====
+    // ===== 彈窗控制 =====
     function openAddModal() {
       document.getElementById("addResultArea").innerHTML = "";
       document.getElementById("dupPreviewBox").style.display = "none";
@@ -1996,7 +2037,6 @@
       btn.disabled = true;
       btn.textContent = "儲存中...";
 
-      // 先更新本地資料並立即更新畫面（保留目前閃卡位置）
       Object.assign(card, updatedFields);
       saveLocalVocab();
       renderFlashcard();
@@ -2004,7 +2044,7 @@
       renderVocabList();
 
       try {
-        await postApi({ action: "update", id: card.id, ...updatedFields });
+        await postApi({ action: "update", id: card.id, ...updatedFields }, 20000);
         closeModal("editModal");
         showToast("已儲存修改並同步至試算表");
       } catch (err) {
@@ -2047,7 +2087,7 @@
       resultArea.innerHTML = `<div style="text-align:center;padding:12px;"><span class="spinner"></span></div>`;
 
       try {
-        const res = await postApi({ action: "add", term, context, my_note, source });
+        const res = await postApi({ action: "add", term, context, my_note, source }, 45000);
         const added = res.items || [];
         const skipped = res.skipped || [];
         lastSkippedEntries = skipped;
@@ -2126,7 +2166,7 @@
     document.getElementById("btnSync").addEventListener("click", () => syncFromServer(false));
     document.getElementById("btnSettings").addEventListener("click", openSettingsModal);
 
-    // ===== 啟動初始化（秒開本地快取 + 背景靜默同步）=====
+    // ===== 啟動初始化 =====
     (function init() {
       setFontSize(localStorage.getItem("jp_font_size") || "md");
       setTheme(localStorage.getItem("jp_theme") || "warm");
