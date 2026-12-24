@@ -475,7 +475,7 @@
     .quiz-question {
       font-size: calc(17px * var(--fs));
       font-weight: 600;
-      line-height: 1.7;
+      line-height: 1.75;
       margin: 14px 0 18px;
       white-space: pre-wrap;
     }
@@ -954,6 +954,8 @@
     const THEME_ICONS = { light: "☀️", dark: "🌙", warm: "🌸" };
     const FONT_ORDER = ["md", "lg", "xl", "xxl"];
     const FONT_LABELS = { md: "標準", lg: "大", xl: "特大", xxl: "超大" };
+    // 判定「同詞組全員達 Lv.3+」時排除的通用分類標籤
+    const GENERIC_GROUP_TAGS = new Set(["#文法", "#文型", "#單字", "#慣用句"]);
 
     let apiUrl = localStorage.getItem("jp_api_url") || "";
     let vocab = [];
@@ -1022,6 +1024,38 @@
         .map(t => t.trim())
         .filter(Boolean)
         .map(t => (t.startsWith("#") ? t : `#${t}`));
+    }
+
+    function isTagGroupMastered(tag, cards) {
+      if (GENERIC_GROUP_TAGS.has(tag)) return false;
+      return Array.isArray(cards) && cards.length >= 2 && cards.every(c => (Number(c.level) || 0) >= 3);
+    }
+
+    // 檢查該卡片所屬的 #主題標籤 是否已全員達 Lv.3+（回傳同組詞彙供 JLPT 詞組實戰出題）
+    function getGroupMasteryInfo(card) {
+      if ((Number(card.level) || 0) < 3) {
+        return { isGroupMastered: false, groupTag: "", groupMembers: [] };
+      }
+      const tags = parseTags(card.tags).filter(t => !GENERIC_GROUP_TAGS.has(t));
+      for (const tag of tags) {
+        const groupCards = vocab.filter(c => parseTags(c.tags).includes(tag));
+        if (groupCards.length >= 2 && groupCards.every(c => (Number(c.level) || 0) >= 3)) {
+          return {
+            isGroupMastered: true,
+            groupTag: tag,
+            groupMembers: groupCards
+              .filter(c => c.id !== card.id)
+              .slice(0, 5)
+              .map(c => ({
+                term: c.term || "",
+                reading: c.reading || "",
+                meaning: c.meaning || "",
+                nuance: c.nuance || ""
+              }))
+          };
+        }
+      }
+      return { isGroupMastered: false, groupTag: "", groupMembers: [] };
     }
 
     function showToast(msg) {
@@ -1408,7 +1442,7 @@
       renderFlashcard();
     }
 
-    // ===== 2. AI 測驗邏輯（方式 A 連動熟練度 + 背景預載下一題）=====
+    // ===== 2. AI 測驗邏輯（方式 A 連動熟練度 + 背景預載下一題 + 詞組全員 Lv.3+ 解鎖）=====
     function buildQuizQueue() {
       const today = getTodayStr();
       const banner = document.getElementById("quizFocusBanner");
@@ -1446,6 +1480,7 @@
       if (quizPrefetchCache.has(card.id)) {
         return quizPrefetchCache.get(card.id);
       }
+      const groupInfo = getGroupMasteryInfo(card);
       const p = postApi({
         action: "quiz",
         term: card.term,
@@ -1457,7 +1492,10 @@
         warning: card.warning,
         tags: card.tags || "",
         my_note: card.my_note || "",
-        level: Number(card.level) || 0
+        level: Number(card.level) || 0,
+        isGroupMastered: groupInfo.isGroupMastered,
+        groupTag: groupInfo.groupTag,
+        groupMembers: groupInfo.groupMembers
       }).then(res => res.quiz);
 
       quizPrefetchCache.set(card.id, p);
@@ -1670,10 +1708,13 @@
         selectedTag = sortedTags[0][0];
       }
 
-      cloud.innerHTML = sortedTags.map(([tag, list]) => `
-        <button class="tag-chip ${tag === selectedTag ? "active" : ""}" onclick="selectFocusTag('${escapeHtml(tag)}')">
-          ${escapeHtml(tag)} (${list.length})
-        </button>`).join("");
+      cloud.innerHTML = sortedTags.map(([tag, list]) => {
+        const masteredPrefix = isTagGroupMastered(tag, list) ? "★ " : "";
+        return `
+          <button class="tag-chip ${tag === selectedTag ? "active" : ""}" onclick="selectFocusTag('${escapeHtml(tag)}')">
+            ${masteredPrefix}${escapeHtml(tag)} (${list.length})
+          </button>`;
+      }).join("");
 
       renderTagDetailPanel(selectedTag, tagMap.get(selectedTag) || []);
     }
@@ -1685,6 +1726,10 @@
 
     function renderTagDetailPanel(tag, list) {
       const panel = document.getElementById("tagDetailPanel");
+      const masteredBadge = isTagGroupMastered(tag, list)
+        ? `<div style="margin-bottom:10px;"><span class="badge success">★ 全員達 Lv.3+｜已解鎖 JLPT 短篇讀解＆詞組實戰</span></div>`
+        : "";
+
       const itemsHtml = list.map(c => `
         <div class="compare-item">
           <div class="row-between">
@@ -1692,7 +1737,10 @@
               <strong>${escapeHtml(c.term)}</strong>
               <span style="color:var(--accent);font-size:calc(13px * var(--fs));margin-left:4px;">${escapeHtml(c.reading)}</span>
             </div>
-            ${hasVal(c.pos) ? `<span class="badge">${escapeHtml(c.pos)}</span>` : ""}
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span class="badge accent">Lv.${Number(c.level) || 0}</span>
+              ${hasVal(c.pos) ? `<span class="badge">${escapeHtml(c.pos)}</span>` : ""}
+            </div>
           </div>
           <div style="font-size:calc(13.5px * var(--fs));margin-top:4px;">${escapeHtml(c.meaning)}</div>
           ${hasVal(c.my_note) ? `<div style="font-size:calc(13px * var(--fs));color:var(--note-text);margin-top:4px;">💡 ${escapeHtml(c.my_note)}</div>` : ""}
@@ -1701,6 +1749,7 @@
         </div>`).join("");
 
       panel.innerHTML = `
+        ${masteredBadge}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
           <button class="btn btn-good" onclick="startTagFocus('${escapeHtml(tag)}', 'flash')">這組刷閃卡</button>
           <button class="btn btn-primary" onclick="startTagFocus('${escapeHtml(tag)}', 'quiz')">這組 AI 測驗</button>
