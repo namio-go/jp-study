@@ -1497,10 +1497,11 @@
       quizAnswered = false;
       currentQuizData = null;
 
+      // 盲測載入畫面：不提前透露目標詞彙與熟練度等級
       container.innerHTML = `
         <div class="card empty-state">
           <div class="spinner" style="margin-bottom:12px;"></div>
-          <div style="font-size:calc(14px * var(--fs));">正在為「<strong>${escapeHtml(card.term)}</strong>」（Lv.${Number(card.level) || 0}）出題中...</div>
+          <div style="font-size:calc(14px * var(--fs));">測驗題目載入中（第 ${quizIndex + 1} 題）...</div>
         </div>`;
 
       // 背景預載下一題（若存在），讓按「下一題」時接近瞬間切換
@@ -1571,7 +1572,7 @@
           <div class="explain-box">
             ${statusBanner}
             ${myNoteHtml}
-            <div class="field-label" style="margin-bottom:8px;">📖 四選項讀音與詳解（目標詞：${escapeHtml(card.term)}）</div>
+            <div class="field-label" style="margin-bottom:8px;">📖 四選項讀音與詳解（對應詞庫：${escapeHtml(card.term)}）</div>
             ${expHtml}
             <div class="row-between" style="margin-top:14px;">
               <span id="prefetchHint" class="sync-dot"></span>
@@ -1585,7 +1586,6 @@
           <div class="row-between">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <span class="badge accent">${escapeHtml(quiz.type || "綜合測驗")}</span>
-              <span class="badge">出題級別 Lv.${Number(card.level) || 0}</span>
             </div>
             <span class="sync-dot">${quizIndex + 1} / ${quizQueue.length}</span>
           </div>
