@@ -324,6 +324,21 @@
 
     .mini-edit-btn:active { opacity: 0.7; }
 
+    .mini-delete-btn {
+      border: 1px solid transparent;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: calc(12.5px * var(--fs));
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mini-delete-btn:active { opacity: 0.7; }
+    .mini-delete-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
     .field-block {
       margin-bottom: 12px;
       font-size: calc(14.5px * var(--fs));
@@ -880,6 +895,7 @@
           <input id="editTags" class="input" />
         </div>
         <button id="btnSaveEdit" class="btn btn-primary" onclick="submitEditCard()">儲存修改並同步試算表</button>
+        <button id="btnDeleteEdit" class="btn btn-forgot" onclick="deleteFromEditModal()">🗑️ 永久刪除此張卡片</button>
       </div>
     </div>
   </div>
@@ -1110,6 +1126,99 @@
       });
 
       return { nextLevel, daysToAdd, nextReviewStr, currentWrong };
+    }
+
+    // ===== 刪除卡片核心邏輯（同步刪除試算表整列與本機快取）=====
+    async function deleteCardById(cardId, triggerBtn = null, onSuccessCb = null) {
+      const card = vocab.find(c => c.id === cardId);
+      if (!card) return false;
+
+      const confirmed = confirm(`確定要永久刪除「${card.term}」嗎？\n（試算表中的該筆紀錄與熟練度也會一併刪除）`);
+      if (!confirmed) return false;
+
+      const origText = triggerBtn ? triggerBtn.textContent : "";
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = "刪除中...";
+      }
+
+      try {
+        await postApi({ action: "delete", id: cardId });
+
+        // 1. 移除本機詞庫並更新快取
+        vocab = vocab.filter(c => c.id !== cardId);
+        saveLocalVocab();
+
+        // 2. 更新專攻篩選清單
+        if (focusFilter && focusFilter.ids) {
+          focusFilter.ids.delete(cardId);
+        }
+
+        // 3. 更新目前閃卡佇列（維持當前閱讀進度不跳過下一張）
+        const idxInFlash = flashQueue.findIndex(c => c.id === cardId);
+        if (idxInFlash !== -1) {
+          flashQueue.splice(idxInFlash, 1);
+          if (idxInFlash < flashIndex) {
+            flashIndex -= 1;
+          } else if (idxInFlash === flashIndex) {
+            flashFlipped = false;
+          }
+        }
+
+        // 4. 更新目前 AI 測驗佇列與預載快取
+        quizPrefetchCache.delete(cardId);
+        const idxInQuiz = quizQueue.findIndex(c => c.id === cardId);
+        if (idxInQuiz !== -1) {
+          quizQueue.splice(idxInQuiz, 1);
+          if (idxInQuiz < quizIndex) {
+            quizIndex -= 1;
+          } else if (idxInQuiz === quizIndex) {
+            currentQuizData = null;
+            quizAnswered = false;
+            if (currentTab === "quiz") {
+              loadCurrentQuiz();
+            }
+          }
+        }
+
+        // 5. 立即重繪各分頁
+        renderFlashcard();
+        renderFocusTab();
+        renderVocabList();
+
+        if (typeof onSuccessCb === "function") onSuccessCb();
+        showToast(`已刪除：${card.term}`);
+        return true;
+      } catch (err) {
+        showToast("刪除失敗：" + err.message);
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.textContent = origText;
+        }
+        return false;
+      }
+    }
+
+    function deleteFromEditModal() {
+      if (!editingCardId) return;
+      const btn = document.getElementById("btnDeleteEdit");
+      deleteCardById(editingCardId, btn, () => {
+        editingCardId = null;
+        btn.disabled = false;
+        btn.textContent = "🗑️ 永久刪除此張卡片";
+        closeModal("editModal");
+      });
+    }
+
+    function deleteFromAddResult(cardId, btn) {
+      deleteCardById(cardId, btn, () => {
+        const row = document.getElementById(`addedRow_${cardId}`);
+        if (row) row.style.opacity = "0.45";
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "已刪除";
+        }
+      });
     }
 
     // ===== 分頁切換 =====
@@ -1663,7 +1772,10 @@
               ${hasVal(c.example) ? `<div class="field-block"><div class="field-label">📝 例句</div><div style="white-space:pre-wrap;">${escapeHtml(c.example)}</div></div>` : ""}
               <div class="row-between" style="margin-top:8px;">
                 <div class="sync-dot">標籤：${escapeHtml(c.tags || "無")} ｜ 下次複習：${escapeHtml(c.next_review || "-")} ｜ 出處：${escapeHtml(c.source || "-")}</div>
-                <button class="mini-edit-btn" onclick="event.stopPropagation(); openEditModal('${escapeHtml(c.id)}')">✏️ 編輯</button>
+                <div style="display:flex;gap:6px;">
+                  <button class="mini-edit-btn" onclick="event.stopPropagation(); openEditModal('${escapeHtml(c.id)}')">✏️ 編輯</button>
+                  <button class="mini-delete-btn" onclick="event.stopPropagation(); deleteCardById('${escapeHtml(c.id)}', this)">🗑️ 刪除</button>
+                </div>
               </div>
             </div>
           </div>`;
@@ -1795,6 +1907,9 @@
       document.getElementById("editNuance").value = card.nuance || "";
       document.getElementById("editWarning").value = card.warning || "";
       document.getElementById("editTags").value = card.tags || "";
+      const delBtn = document.getElementById("btnDeleteEdit");
+      delBtn.disabled = false;
+      delBtn.textContent = "🗑️ 永久刪除此張卡片";
       document.getElementById("editModal").classList.add("open");
     }
 
@@ -1895,8 +2010,11 @@
         const addedHtml = added.length > 0 ? `
           <div class="field-label" style="color:var(--success);margin-bottom:4px;">✅ 已存入 ${added.length} 張新卡</div>
           ${added.map(item => `
-            <div class="compare-item">
-              <div><strong>${escapeHtml(item.term)}</strong> <span style="color:var(--accent);font-size:calc(13px * var(--fs));">${escapeHtml(item.reading)}</span> <span class="badge">${escapeHtml(item.pos)}</span></div>
+            <div class="compare-item" id="addedRow_${escapeHtml(item.id)}">
+              <div class="row-between">
+                <div><strong>${escapeHtml(item.term)}</strong> <span style="color:var(--accent);font-size:calc(13px * var(--fs));">${escapeHtml(item.reading)}</span> <span class="badge">${escapeHtml(item.pos)}</span></div>
+                <button type="button" class="mini-delete-btn" onclick="deleteFromAddResult('${escapeHtml(item.id)}', this)">🗑️ 刪除</button>
+              </div>
               <div style="font-size:calc(13.5px * var(--fs));margin-top:4px;">${escapeHtml(item.meaning)}</div>
               <div style="font-size:calc(13px * var(--fs));color:var(--text-sub);margin-top:3px;">⚖️ ${escapeHtml(item.nuance)}</div>
             </div>`).join("")}
